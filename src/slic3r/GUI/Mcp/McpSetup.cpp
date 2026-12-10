@@ -1,7 +1,11 @@
 #include "McpSetup.hpp"
 
+#include "McpPaths.hpp"
+
 #include <nlohmann/json.hpp>
 
+#include <cstdlib>
+#include <stdexcept>
 #include <string>
 
 namespace Slic3r { namespace GUI { namespace Mcp {
@@ -12,6 +16,8 @@ std::string agent_setup(Agent agent, Transport transport, const std::string& url
     const bool        http   = transport == Transport::Http;
     const std::string bearer = "Bearer " + token;
     switch (agent) {
+    case Agent::ClaudeDesktop:
+        return ordered_json{{"mcpServers", {{"orcaslicer", {{"command", exe}, {"args", ordered_json::array({"--mcp-stdio"})}}}}}}.dump(2);
     case Agent::ClaudeCode:
         return http ? "claude mcp add --transport http --scope user orcaslicer " + url + " --header \"Authorization: " + bearer + "\"" :
                       "claude mcp add --scope user orcaslicer -- \"" + exe + "\" --mcp-stdio";
@@ -47,6 +53,41 @@ std::string agent_setup(Agent agent, Transport transport, const std::string& url
             .dump(2);
     }
     return {};
+}
+
+std::string claude_desktop_config(const std::string& existing, const std::string& exe)
+{
+    using nlohmann::ordered_json;
+    // ordered_json keeps the person's keys in their order.
+    ordered_json config = existing.find_first_not_of(" \t\r\n") == std::string::npos ? ordered_json::object() :
+                                                                                         ordered_json::parse(existing, nullptr, false);
+    if (!config.is_object())
+        throw std::runtime_error("claude_desktop_config.json is not a JSON object");
+    if (!config.contains("mcpServers") || !config["mcpServers"].is_object())
+        config["mcpServers"] = ordered_json::object();
+    config["mcpServers"]["orcaslicer"] = ordered_json{{"command", exe}, {"args", ordered_json::array({"--mcp-stdio"})}};
+    return config.dump(2) + "\n";
+}
+
+std::string claude_desktop_config_path()
+{
+    boost::filesystem::path dir;
+#ifdef _WIN32
+    if (const wchar_t* appdata = _wgetenv(L"APPDATA"); appdata != nullptr && *appdata != 0)
+        dir = boost::filesystem::path(appdata);
+#else
+    if (const char* home = std::getenv("HOME"); home != nullptr && *home != 0) {
+#ifdef __APPLE__
+        dir = boost::filesystem::path(home) / "Library" / "Application Support";
+#else
+        const char* xdg = std::getenv("XDG_CONFIG_HOME");
+        dir             = xdg != nullptr && *xdg != 0 ? boost::filesystem::path(xdg) : boost::filesystem::path(home) / ".config";
+#endif
+    }
+#endif
+    if (dir.empty())
+        return {};
+    return path_to_utf8(dir / "Claude" / "claude_desktop_config.json");
 }
 
 }}} // namespace Slic3r::GUI::Mcp

@@ -3,6 +3,12 @@
 
 set(SLIC3R_APP_NAME "OrcaSlicer")
 set(SLIC3R_APP_KEY "OrcaSlicer")
+# WHALE: the name macOS shows for the app bundle, its bundle identifier and the name of the user data folder,
+# so WHALE runs beside an installed OrcaSlicer with its own settings. SLIC3R_APP_KEY stays, since translation
+# catalogs and the 3MF "Application" metadata are keyed by it.
+set(SLIC3R_BUNDLE_NAME "WHALE")
+set(SLIC3R_BUNDLE_ID "de.plummlumur.whale")
+set(SLIC3R_DATA_KEY "WHALE")
 
 if(NOT DEFINED BBL_INTERNAL_TESTING)
 set(BBL_INTERNAL_TESTING "0")

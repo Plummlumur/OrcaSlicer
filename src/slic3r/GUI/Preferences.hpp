@@ -100,6 +100,7 @@ public:
     ::Label *    m_mcp_transport_hint        = {nullptr};
     ::Label *    m_mcp_agent_hint            = {nullptr};
     ::Button *   m_mcp_copy_button           = {nullptr};
+    ::Button *   m_mcp_connect_button        = {nullptr};
     ::CheckBox * m_skip_identical_frames_checkbox = {nullptr};
     ::TextInput *m_backup_interval_textinput = {nullptr};
     ::SpinInput *m_dim_previous_layers_brightness_input = {nullptr};

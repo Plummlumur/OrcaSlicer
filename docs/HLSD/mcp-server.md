@@ -120,6 +120,12 @@ Every request is checked before any JSON is parsed: path, method, a loopback `Ho
 `McpProtocol` serves the handshake era (2025-11-25, 2025-06-18) and the 2026-07-28 era, whose requests carry their
 version in `_meta` and need no handshake.
 
+Besides tools the server offers MCP prompts (`McpPrompts.cpp`), workflows a person picks in their client:
+`print_setup` asks the model to look at the loaded model, printer and filament, propose orientation, layer height,
+walls, infill, speed, surface and supports as a table, and apply them with the existing tools after the person
+agrees. A prompt is only text for the model and adds no behaviour, so every change still runs through a command and
+its guard.
+
 A tool result is one compact JSON text block plus any images. No tool declares an `outputSchema`: Claude Code shows
 its model a tool's description and input schema but never its output schema, and fails a call whose structured
 content does not match it, so a schema would teach nothing and could turn a call that ran into an error. Failures
@@ -546,7 +552,9 @@ A Design command is an entry of `scripts/CAD/tool_atlas.json` instead:
 
 A flag turns its setting on for the run and never writes the configuration. AppConfig holds `mcp_enabled` (off) and
 `mcp_port` (13619). Preferences › General › AI features turns the server on, shows its port and address, and copies
-the setup for an agent (Claude Code, Codex, opencode and others). HTTP is the default, since its URL stays the same
+the setup for an agent (Claude Code, Codex, opencode and others). For Claude Desktop, which runs local servers
+only as commands, it writes the stdio entry into Claude Desktop's `claude_desktop_config.json` instead, keeping the
+file's other settings and refusing a file that is not a JSON object. HTTP is the default, since its URL stays the same
 whichever build runs and nothing runs on the agent's side; the cost is that OrcaSlicer must be running with the
 server on, and a registration holds the token, so a new token or port means copying the setup again. Stdio suits an
 agent that should open OrcaSlicer on demand, and its setup names this executable, so it breaks when the program
