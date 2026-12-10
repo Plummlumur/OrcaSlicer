@@ -786,3 +786,39 @@ TEST_CASE("a name the table lacks resolves through a source, without being liste
                                      {"params", {{"name", "plugin.measure.area"}, {"arguments", json::object()}}}}))["result"];
     CHECK(json::parse(result["content"][0]["text"].get<std::string>()) == json{{"area", 12.5}});
 }
+
+TEST_CASE("prompts/list offers the print setup prompt, and prompts/get words it with the person's goal", "[Mcp]")
+{
+    Fixture f;
+    const json init = body(f.post({{"jsonrpc", "2.0"}, {"id", 1}, {"method", "initialize"}, {"params", {{"protocolVersion", "2025-06-18"}}}}))["result"];
+    CHECK(init["capabilities"].contains("prompts"));
+
+    const json list = body(f.post({{"jsonrpc", "2.0"}, {"id", 2}, {"method", "prompts/list"}}, "2025-06-18"))["result"];
+    REQUIRE(list["prompts"].size() == 1);
+    CHECK(list["prompts"][0]["name"] == "print_setup");
+
+    const json got = body(f.post({{"jsonrpc", "2.0"},
+                                  {"id", 3},
+                                  {"method", "prompts/get"},
+                                  {"params", {{"name", "print_setup"}, {"arguments", {{"goal", "strength"}}}}}},
+                                 "2025-06-18"))["result"];
+    REQUIRE(got["messages"].size() == 1);
+    CHECK(got["messages"][0]["role"] == "user");
+    const std::string text = got["messages"][0]["content"]["text"];
+    CHECK_THAT(text, ContainsSubstring("object_auto_orient"));
+    CHECK_THAT(text, ContainsSubstring("My goal for this print: strength"));
+
+    const json unknown = body(f.post({{"jsonrpc", "2.0"}, {"id", 4}, {"method", "prompts/get"}, {"params", {{"name", "nope"}}}}, "2025-06-18"));
+    CHECK(unknown["error"]["code"] == -32602);
+}
+
+TEST_CASE("2026-07-28 prompts/get carries resultType complete", "[Mcp]")
+{
+    Fixture f;
+    json params      = modern_params();
+    params["name"]   = "print_setup";
+    const json got   = body(f.post({{"jsonrpc", "2.0"}, {"id", 1}, {"method", "prompts/get"}, {"params", params}}, "2026-07-28", "prompts/get",
+                                   "print_setup"))["result"];
+    CHECK(got["resultType"] == "complete");
+    CHECK(got["messages"].size() == 1);
+}

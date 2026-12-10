@@ -1,4 +1,5 @@
 #include "McpProtocol.hpp"
+#include "McpPrompts.hpp"
 #include "McpArguments.hpp"
 
 #include "slic3r/GUI/CommandCatalog.hpp"
@@ -325,7 +326,7 @@ PostReply McpProtocol::handle_legacy(const json& message, const PostRequest& req
         const bool        supported  = std::find(versions.begin(), versions.end(), requested) != versions.end();
         json              server_info{{"name", m_info.name}, {"title", m_info.title}, {"version", m_info.version}};
         return result_reply(id, {{"protocolVersion", supported ? requested : versions.front()},
-                                 {"capabilities", {{"tools", {{"listChanged", false}}}}},
+                                 {"capabilities", {{"tools", {{"listChanged", false}}}, {"prompts", {{"listChanged", false}}}}},
                                  {"serverInfo", std::move(server_info)},
                                  {"instructions", m_info.instructions}});
     }
@@ -333,6 +334,14 @@ PostReply McpProtocol::handle_legacy(const json& message, const PostRequest& req
         return result_reply(id, json::object());
     if (method == "tools/list")
         return result_reply(id, {{"tools", tools_list()}});
+    if (method == "prompts/list")
+        return result_reply(id, {{"prompts", prompts_list()}});
+    if (method == "prompts/get") {
+        const std::string name = params.value("name", "");
+        if (auto prompt = prompt_get(name, params.value("arguments", json::object())))
+            return result_reply(id, std::move(*prompt));
+        return reply(200, error_body(id, kInvalidParams, "Unknown prompt: " + name, {{"name", name}}));
+    }
     if (method == "tools/call") {
         bool        unknown = false;
         std::string name;
@@ -386,7 +395,7 @@ PostReply McpProtocol::handle_modern(const json& message, const std::string& ver
 
     if (method == "server/discover") {
         json result{{"supportedVersions", supported_versions()},
-                    {"capabilities", {{"tools", json::object()}}},
+                    {"capabilities", {{"tools", json::object()}, {"prompts", json::object()}}},
                     {"_meta", {{kMetaServer, {{"name", m_info.name}, {"title", m_info.title}, {"version", m_info.version}}}}},
                     {"instructions", m_info.instructions},
                     {"ttlMs", kListTtlMs},
@@ -397,6 +406,14 @@ PostReply McpProtocol::handle_modern(const json& message, const std::string& ver
         return result_reply(id, complete(json::object()));
     if (method == "tools/list")
         return result_reply(id, complete({{"tools", tools_list()}, {"ttlMs", kListTtlMs}, {"cacheScope", "public"}}));
+    if (method == "prompts/list")
+        return result_reply(id, complete({{"prompts", prompts_list()}, {"ttlMs", kListTtlMs}, {"cacheScope", "public"}}));
+    if (method == "prompts/get") {
+        const std::string name = params.value("name", "");
+        if (auto prompt = prompt_get(name, params.value("arguments", json::object())))
+            return result_reply(id, complete(std::move(*prompt)));
+        return reply(200, error_body(id, kInvalidParams, "Unknown prompt: " + name, {{"name", name}}));
+    }
     if (method == "tools/call") {
         bool        unknown = false;
         std::string name;

@@ -65,6 +65,33 @@ TEST_CASE("a stdio setup runs the executable with --mcp-stdio", "[Mcp]")
           json{{"mcpServers", {{"orcaslicer", {{"command", kExe}, {"args", json::array({"--mcp-stdio"})}}}}}});
 
     // The bridge reads the token from the discovery file, so a stdio setup never carries it.
-    for (const Agent agent : {Agent::ClaudeCode, Agent::Codex, Agent::OpenCode, Agent::DeepSeekHarness, Agent::OtherApps})
+    for (const Agent agent : {Agent::ClaudeDesktop, Agent::ClaudeCode, Agent::Codex, Agent::OpenCode, Agent::DeepSeekHarness, Agent::OtherApps})
         CHECK(setup(agent, Transport::Stdio).find(kToken) == std::string::npos);
+}
+
+TEST_CASE("Claude Desktop's setup is the stdio entry whichever transport is chosen", "[Mcp]")
+{
+    const json expected{{"mcpServers", {{"orcaslicer", {{"command", kExe}, {"args", json::array({"--mcp-stdio"})}}}}}};
+    CHECK(json::parse(setup(Agent::ClaudeDesktop, Transport::Stdio)) == expected);
+    CHECK(json::parse(setup(Agent::ClaudeDesktop, Transport::Http)) == expected);
+}
+
+TEST_CASE("Claude Desktop's configuration gains the entry and keeps everything else", "[Mcp]")
+{
+    const json entry{{"command", kExe}, {"args", json::array({"--mcp-stdio"})}};
+
+    // A missing or empty file starts a new one.
+    CHECK(json::parse(claude_desktop_config("", kExe)) == json{{"mcpServers", {{"orcaslicer", entry}}}});
+    CHECK(json::parse(claude_desktop_config(" \n", kExe)) == json{{"mcpServers", {{"orcaslicer", entry}}}});
+
+    // Other servers and settings stay; an old entry is replaced.
+    const json merged = json::parse(claude_desktop_config(
+        R"({"globalShortcut":"Alt+Space","mcpServers":{"other":{"command":"x"},"orcaslicer":{"command":"old"}}})", kExe));
+    CHECK(merged["globalShortcut"] == "Alt+Space");
+    CHECK(merged["mcpServers"]["other"] == json{{"command", "x"}});
+    CHECK(merged["mcpServers"]["orcaslicer"] == entry);
+
+    // A file that isn't a JSON object is never overwritten.
+    CHECK_THROWS(claude_desktop_config("{broken", kExe));
+    CHECK_THROWS(claude_desktop_config("[]", kExe));
 }

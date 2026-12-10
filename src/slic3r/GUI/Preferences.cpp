@@ -54,6 +54,9 @@
 #include "slic3r/GUI/Mcp/McpPaths.hpp"
 #include "slic3r/GUI/Mcp/McpEndpoint.hpp"
 #include "slic3r/GUI/Mcp/McpSetup.hpp"
+#include "slic3r/GUI/format.hpp"
+#include <boost/filesystem/operations.hpp>
+#include <stdexcept>
 #include "slic3r/GUI/Mcp/McpToken.hpp"
 #include "slic3r/GUI/Mcp/PythonScriptsDialog.hpp"
 #include <wx/clipbrd.h>
@@ -1551,6 +1554,8 @@ wxBoxSizer *PreferencesDialog::create_item_mcp_connect(wxString title, wxString 
         wxString hint;
     };
     const std::vector<Agent> agents = {
+        {"Claude Desktop", _L("Connect adds OrcaSlicer to Claude Desktop's settings. Then quit and reopen Claude Desktop, and "
+                              "ask Claude to help set up your print.")},
         {"Claude Code", _L("Run the copied command in a terminal, then start a new Claude Code session.")},
         {"Codex", _L("Add the copied lines to config.toml in the .codex folder of your home folder, then start a new Codex "
                      "session.")},
@@ -1576,15 +1581,23 @@ wxBoxSizer *PreferencesDialog::create_item_mcp_connect(wxString title, wxString 
     copy_button->SetToolTip(tooltip);
     m_mcp_copy_button = copy_button;
 
+    // Claude Desktop reads its servers from a file it owns, so its row writes that file instead of copying text.
+    auto connect_button = new Button(m_parent, _L("Connect"));
+    connect_button->SetStyle(ButtonStyle::Regular, ButtonType::Parameter);
+    connect_button->SetMinSize(FromDIP(MCP_COPY_BUTTON_SIZE));
+    m_mcp_connect_button = connect_button;
+
     m_mcp_agent_hint = new ::Label(m_parent, ::Label::Body_13, wxEmptyString);
 
     auto show_agent = [this, agents](int index) {
+        const bool desktop = Mcp::Agent(index) == Mcp::Agent::ClaudeDesktop;
+        m_mcp_copy_button->Show(!desktop);
+        m_mcp_connect_button->Show(desktop);
         m_mcp_agent_hint->SetLabel(agents[index].hint);
         m_mcp_agent_hint->Wrap(FromDIP(MCP_HINT_WIDTH));
         m_parent->Layout();
         m_parent->FitInside();
     };
-    show_agent(0);
     // On the combobox, not its dropdown: arrow keys and the mouse wheel change the choice without the dropdown.
     picker->Bind(wxEVT_COMBOBOX, [show_agent](wxCommandEvent &e) {
         show_agent(e.GetSelection());
@@ -1615,8 +1628,32 @@ wxBoxSizer *PreferencesDialog::create_item_mcp_connect(wxString title, wxString 
         }
     });
 
+    connect_button->Bind(wxEVT_BUTTON, [this, confirm = confirm_on_button(connect_button, _L("Connected"))](wxCommandEvent &) {
+        const std::string path = Mcp::claude_desktop_config_path();
+        try {
+            if (path.empty())
+                throw std::runtime_error(_u8L("The home folder is unknown."));
+            const boost::filesystem::path file = Mcp::path_from_utf8(path);
+            std::string                   existing;
+            if (boost::filesystem::exists(file))
+                load_string_file(file, existing);
+            const std::string updated = Mcp::claude_desktop_config(existing, mcp_executable());
+            boost::filesystem::create_directories(file.parent_path());
+            save_string_file(file, updated);
+            confirm();
+        } catch (const std::exception &e) {
+            // TRN %1% is a file path, %2% the reason it could not be changed.
+            MessageDialog(this, format_wxstr(_L("Could not add OrcaSlicer to Claude Desktop's settings in %1%:\n%2%"), from_u8(path),
+                                             from_u8(e.what())),
+                          _L("Claude Desktop"), wxOK | wxICON_WARNING)
+                .ShowModal();
+        }
+    });
+
     m_sizer->Add(picker, 0, wxALIGN_CENTER_VERTICAL);
     m_sizer->Add(copy_button, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(6));
+    m_sizer->Add(connect_button, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(6));
+    show_agent(0);
     return with_mcp_hint(m_sizer, m_mcp_agent_hint);
 }
 
@@ -2006,6 +2043,7 @@ void PreferencesDialog::on_dpi_changed(const wxRect &suggested_rect) {
     m_mcp_transport_hint->Wrap(FromDIP(MCP_HINT_WIDTH));
     m_mcp_agent_hint->Wrap(FromDIP(MCP_HINT_WIDTH));
     m_mcp_copy_button->SetMinSize(FromDIP(MCP_COPY_BUTTON_SIZE)); // Rescale() restored the Parameter style's width
+    m_mcp_connect_button->SetMinSize(FromDIP(MCP_COPY_BUTTON_SIZE));
 
     wxCommandEvent event(wxEVT_TAB_SEL_CHANGED, m_pref_tabs->GetId());
     event.SetInt(sel);
