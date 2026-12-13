@@ -6,6 +6,7 @@ get_filename_component(_TEST_NAME ${CMAKE_CURRENT_LIST_DIR} NAME)
 add_executable(${_TEST_NAME}_tests
     ${_TEST_NAME}_tests.cpp
     automation_test_utils.hpp
+    test_assistant_store.cpp
     test_command_catalog.cpp
     test_mcp_core.cpp
     test_mcp_http.cpp

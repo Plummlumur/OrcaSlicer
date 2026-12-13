@@ -200,6 +200,7 @@ set(SLIC3R_GUI_SOURCES
     GUI/Mcp/McpPluginCaller.cpp
     GUI/Mcp/McpPluginCaller.hpp
     GUI/Mcp/Tools/AppTools.cpp
+    GUI/Mcp/Tools/AssistantTools.cpp
     GUI/Mcp/Tools/CatalogTools.cpp
     GUI/Mcp/Tools/FilamentTools.cpp
     GUI/Mcp/Tools/GuiTools.cpp

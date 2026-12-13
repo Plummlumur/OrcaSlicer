@@ -6,6 +6,7 @@
 // and dialogs; their commands are in ProjectTools.cpp, PlateTools.cpp and FilamentTools.cpp. Also the commands made
 // from the presets' and the settings mode's menu items.
 
+#include "slic3r/GUI/Mcp/AssistantStore.hpp"
 #include "slic3r/GUI/Mcp/McpArguments.hpp"
 #include "slic3r/GUI/Mcp/McpTargets.hpp"
 #include "slic3r/GUI/Mcp/McpTools.hpp"
@@ -1770,6 +1771,35 @@ std::string to_config_string(const json& v, const std::string& key)
 
 namespace {
 
+// The settings history's entry for a settings_set call that changed `changed` (changed_settings()) from `before` to
+// `after`: what changed, on which preset or object, why, and the settings_set arguments that take it back. Null when
+// nothing changed. The arguments name the target as the call did, ids included, so a revert after the objects changed
+// is refused rather than applied to another object.
+json settings_history_entry(const json& args, const ConfigTarget& t, const DynamicPrintConfig& before, const DynamicPrintConfig& after,
+                            const json& changed)
+{
+    if (changed.empty())
+        return json();
+    json changes = json::object(), previous = json::object();
+    for (auto it = changed.begin(); it != changed.end(); ++it) {
+        const json was = before.has(it.key()) ? json(before.opt_serialize(it.key())) : json();
+        changes[it.key()] = {{"before", was}, {"after", after.has(it.key()) ? json(after.opt_serialize(it.key())) : json()}};
+        previous[it.key()] = was;
+    }
+    json revert{{"type", arg_string(args, "type", "process")}, {"values", std::move(previous)}};
+    for (const char* key : {"target", "object", "object_id", "part", "part_id", "min_z", "max_z", "filament_slot"})
+        if (args.contains(key))
+            revert[key] = args[key];
+    json entry{{"type", revert["type"]}, {"target", t.target}, {"reason", arg_string(args, "reason")}, {"changes", std::move(changes)},
+               {"revert_args", std::move(revert)}};
+    if (t.object != nullptr)
+        entry["object"] = t.object->name;
+    else
+        entry["preset"] = collection(t.type).get_edited_preset().name;
+    return entry;
+}
+
+
 // The keys of kSearchTypes, each once, with the type that offers it first. UI thread.
 std::vector<std::string> search_type_options(std::map<std::string, std::string>& type_of)
 {
@@ -2430,6 +2460,8 @@ void register_preset_tools(CommandCatalog& catalog)
         "height range keeps its `layer_height`, checked against the printer's layer heights for the range's filament. "
         "`extruder` is the target's filament (1-based; 0 or null for Default, the object's), set as the Change Filament menu "
         "does. The reply names the target.\n"
+        "An agent's change is kept in the settings history with its `reason` (`settings_history`), and `settings_revert` takes "
+        "it back; the reply's `history_id` names its entry.\n"
         "`plate_set_settings` changes a plate's settings and `project_set_settings` the project's own. `preferences_set` changes "
         "the app's preferences; those it refuses (`preferences_get` marks them) change in the Preferences dialog: "
         "`window_open {\"window\": \"preferences\", \"tab\": \"<tab>\", \"key\": \"<key>\"}`, then `widget_set_value "
@@ -2449,7 +2481,10 @@ void register_preset_tools(CommandCatalog& catalog)
                        {"filament_slot", {{"type", "integer"}, {"minimum", 1},
                                           {"description", "Type filament: the slot whose preset is changed, 1-based (default 1). "
                                                           "The filament tab switches to it, which can ask about the unsaved "
-                                                          "changes it holds (`blocked_by_dialog`)."}}}}),
+                                                          "changes it holds (`blocked_by_dialog`)."}}},
+                       {"reason", prop("string", "Why the change is made, in a sentence the person understands, such as "
+                                                 "\"Less stringing: the photo shows fine hairs between the towers\". Kept in "
+                                                 "the settings history.")}}),
         [](const json& args, ToolContext& ctx) {
             // Refused before the UI is asked for anything: what the arguments alone decide.
             if (const std::string err = settings_request_error(args, /*writes=*/true); !err.empty())
@@ -2460,6 +2495,9 @@ void register_preset_tools(CommandCatalog& catalog)
                 throw ToolFailure("values must be a non-empty object {key: value}, unless reset_all is true");
             if (args.contains("reset_to") && std::none_of(values_in.begin(), values_in.end(), [](const json& v) { return v.is_null(); }))
                 throw ToolFailure("reset_to applies to the keys given as null");
+            // The settings history's entry for the change, filled in once it is made: before and after of every
+            // setting it changed, and the call that takes them back.
+            json history;
             json result = ctx.run_ui([&]() -> json {
                 ui_plater();
                 const ConfigTarget t = resolve_target(args, true);
@@ -2584,6 +2622,7 @@ void register_preset_tools(CommandCatalog& catalog)
                 for (const std::string& key : removals)
                     applied[key] = nullptr;
                 json out{{"applied", applied}, {"changed", changed_settings(before, after)}};
+                history = settings_history_entry(args, t, before, after, out["changed"]);
                 if (reset_all)
                     out["reverted"] = std::move(reverted);
                 if (values_in.contains("extruder") && t.object != nullptr) {
@@ -2599,6 +2638,9 @@ void register_preset_tools(CommandCatalog& catalog)
                 return out;
             });
             settle(ctx);
+            // An agent's change goes into the settings history; a person's edit, made in the GUI, does not.
+            if (!ctx.person() && !history.is_null())
+                result["history_id"] = change_history().add(std::move(history))["id"];
             return ToolResult::ok(result);
         })));
 

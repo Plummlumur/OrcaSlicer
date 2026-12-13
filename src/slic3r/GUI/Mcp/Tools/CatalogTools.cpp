@@ -243,6 +243,18 @@ const std::map<std::string, ParameterClass>& classes_by_path()
         {"solid_boolean.target", source({"design_describe"})},
         {"solid_boolean.tool", source({"design_describe"})},
         {"solid_sweep.path", source({"design_describe"})},
+        // The assistant's commands: a calibration session and a history entry are listed by their readers; the rest
+        // is the agent's own judgement and the person's photos.
+        {"object_analyze.overhang_angle", kFree},
+        {"object_analyze.line_width", kFree},
+        {"calibration_record.session", source({"calibration_history"})},
+        {"calibration_record.nozzle", kFree},
+        {"calibration_record.notes", kFree},
+        {"calibration_record.observation", kFree},
+        {"calibration_record.photos", kFree},
+        {"calibration_record.saved_preset", kFree},
+        {"calibration_history.session", source({"calibration_history"})},
+        {"settings_revert.entry", source({"settings_history"})},
     };
     return rows;
 }
@@ -308,7 +320,7 @@ const std::map<std::string, ParameterClass>& classes_by_name()
         {"p1", kFree}, {"p2", kFree}, {"path", kFree}, {"paths", kFree}, {"pitch", kFree}, {"pivot", kFree},
         {"pivot_x", kFree}, {"pivot_y", kFree}, {"pivot_z", kFree}, {"point", kFree}, {"points", kFree},
         {"position", kFree}, {"profile", kFree}, {"quality", kFree}, {"query", kFree}, {"radius", kFree},
-        {"ratios", kFree}, {"replay", kFree}, {"rminor", kFree}, {"rotate", kFree}, {"rotation", kFree},
+        {"ratios", kFree}, {"reason", kFree}, {"replay", kFree}, {"rminor", kFree}, {"rotate", kFree}, {"rotation", kFree},
         {"rotation_deg", kFree}, {"save_path", kFree}, {"scale", kFree}, {"sidebar_width", kFree}, {"sides", kFree},
         {"size", kFree}, {"spacing", kFree}, {"speeds", kFree}, {"standard", kFree}, {"start", kFree},
         {"start_angle", kFree}, {"start_angle_deg", kFree}, {"start_y", kFree}, {"step", kFree}, {"steps", kFree},
