@@ -437,6 +437,8 @@ set(lisbslic3r_sources
     PrintApply.cpp
     PrintBase.cpp
     PrintBase.hpp
+    PrintabilityAnalysis.cpp
+    PrintabilityAnalysis.hpp
     MaterialType.cpp
     MaterialType.hpp
     PrintConfig.cpp
