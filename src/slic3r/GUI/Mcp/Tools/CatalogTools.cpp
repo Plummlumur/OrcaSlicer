@@ -253,6 +253,9 @@ const std::map<std::string, ParameterClass>& classes_by_path()
         {"calibration_record.observation", kFree},
         {"calibration_record.photos", kFree},
         {"calibration_record.saved_preset", kFree},
+        {"calibration_record.params", kFree},
+        {"calibration_record.result", kFree},
+        {"calibration_record.final_result", kFree},
         {"calibration_history.session", source({"calibration_history"})},
         {"settings_revert.entry", source({"settings_history"})},
     };

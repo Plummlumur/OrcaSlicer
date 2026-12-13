@@ -298,7 +298,7 @@ ToolResult revert_change(const json& args, ToolContext& ctx)
 
 void register_assistant_tools(CommandCatalog& catalog)
 {
-    catalog.add(inspect_tool(
+    catalog.add(with_target_ids(inspect_tool(
         "object_analyze", L("Analyse printability"),
         "Analyse objects' printability from their meshes before slicing, the named ones or all: size, volume, the area lying "
         "on the bed, overhangs (down-facing surfaces flatter than `overhang_angle` from the horizontal, off the bed) and the "
@@ -314,7 +314,7 @@ void register_assistant_tools(CommandCatalog& catalog)
                                     {"line_width", prop("number", "mm: the narrowest feature that prints; default the nozzle "
                                                                   "diameter × 1.05.")}}),
                      kObjects, false),
-        analyze_objects));
+        analyze_objects)));
 
     catalog.add(mutate_tool(
         "calibration_record", L("Record a calibration step"),

@@ -110,8 +110,8 @@ std::vector<std::string> group_runs(const CommandCatalog& catalog, const std::ve
 // Whether `key` is named as a read: one of its words, between underscores, says what the command reads or waits for.
 bool named_as_read(const std::string& key)
 {
-    static const std::set<std::string> kReadWords{"list", "get",  "describe", "state",     "status",
-                                                  "stats", "log", "wait",     "screenshot"};
+    static const std::set<std::string> kReadWords{"list", "get",  "describe", "state",      "status",  "stats",
+                                                  "log",  "wait", "analyze",  "screenshot", "history"};
     for (std::size_t start = 0; start <= key.size();) {
         const std::size_t end = std::min(key.find('_', start), key.size());
         if (kReadWords.count(key.substr(start, end - start)) != 0)
@@ -330,7 +330,7 @@ TEST_CASE("every command outside the Design tab is under the heading its name gi
 
 TEST_CASE("each place's file adds only its place's commands", "[CommandCatalog]")
 {
-    // Each file under Mcp/Tools/ holds one place's commands (ObjectTools.cpp two); the catalog groups a command by its
+    // Each file under Mcp/Tools/ holds one place's commands (ObjectTools.cpp two, AssistantTools.cpp the assistant's); the catalog groups a command by its
     // key wherever it is added, so only this keeps a command out of another place's file.
     struct PlaceFile
     {
@@ -351,6 +351,8 @@ TEST_CASE("each place's file adds only its place's commands", "[CommandCatalog]"
         {"ViewTools.cpp", Mcp::register_view_tools, {"View and windows"}},
         {"RecordingTools.cpp", Mcp::register_recording_tools, {"Recordings, replays and scripts"}},
         {"GuiTools.cpp", Mcp::register_gui_tools, {"Driving the GUI"}},
+        // The assistant's commands stay together in one file, each still in the place its name gives.
+        {"AssistantTools.cpp", Mcp::register_assistant_tools, {"Objects", "Plates", "Presets and settings"}},
     };
     std::set<std::string> added;
     for (const PlaceFile& place : files) {
