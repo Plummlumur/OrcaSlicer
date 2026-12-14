@@ -123,8 +123,9 @@ version in `_meta` and need no handshake.
 Besides tools the server offers MCP prompts (`McpPrompts.cpp`), workflows a person picks in their client:
 `print_setup` asks the model to look at the loaded model, printer and filament, propose orientation, layer height,
 walls, infill, speed, surface and supports as a table, and apply them with the existing tools after the person
-agrees. A prompt is only text for the model and adds no behaviour, so every change still runs through a command and
-its guard.
+agrees; `diagnose_print`, `analyze_model` and `calibrate_filament` are the assistant's workflows, described with the
+commands behind them in [assistant.md](assistant.md). A prompt is only text for the model and adds no behaviour, so
+every change still runs through a command and its guard.
 
 A tool result is one compact JSON text block plus any images. No tool declares an `outputSchema`: Claude Code shows
 its model a tool's description and input schema but never its output schema, and fails a call whose structured

@@ -4083,6 +4083,49 @@
   },
   {
    "completion": "immediate",
+   "description": "Analyse objects' printability from their meshes before slicing, the named ones or all: size, volume, the area lying on the bed, overhangs (down-facing surfaces flatter than `overhang_angle` from the horizontal, off the bed) and the bridges among them (flatter than 5°), with the heights where they are; thin features, where a cross-section is narrower than one line width (`too_thin`, may not print) or two (`weak_walls`, a single wall pair); and the six axis-aligned orientations compared, fewest overhangs first, then most bed contact. Areas in mm², heights in mm above the bed, as the first instance stands. An orientation's `normal` is the direction to lay down: `object_lay_on_face {object, normal, frame: \"world\"}` turns the object so. An estimate from the geometry; the slice decides.",
+   "destructive": false,
+   "group": "Objects",
+   "guard": "inspect",
+   "has_own_action": false,
+   "idempotent": true,
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "line_width": {
+      "description": "mm: the narrowest feature that prints; default the nozzle diameter × 1.05.",
+      "type": "number"
+     },
+     "object_ids": {
+      "description": "The objects' ids in `object_list`.",
+      "items": {
+       "type": "integer"
+      },
+      "type": "array"
+     },
+     "objects": {
+      "description": "Object indices.",
+      "items": {
+       "type": "integer"
+      },
+      "type": "array"
+     },
+     "overhang_angle": {
+      "description": "Degrees from the horizontal under which a surface overhangs; default the process's support threshold angle, else 45.",
+      "type": "number"
+     }
+    },
+    "type": "object"
+   },
+   "key": "object_analyze",
+   "listed": true,
+   "open_world": false,
+   "operations": [],
+   "read_only": true,
+   "title": "Analyse printability"
+  },
+  {
+   "completion": "immediate",
    "description": "Add a part, negative part, modifier, support blocker or enforcer, or precise seam to an object, as its context menu's Add items do: a primitive shape at a size, or a model file as Load... adds it. The part lands where the menu puts it (a shape beside the object, a file at its coordinates relative to the object's first part) unless position is given. Like the menu, adding a shape folds the instance's rotation and scale into the object's parts (the instance's scale then reads 1). Refused for an object with several instances: add parts first. A STEP file may ask for mesh options (`blocked_by_dialog`). The object is the one named, else the one selected in the Prepare view, or the object of the selected instance or part. The new part is selected; one undo step. Reply: its index, which is not always the last (parts are ordered by type), the object's part count and the part's `object_list` entry (`part_info`), and the object (objects).",
    "destructive": false,
    "group": "Parts",
@@ -5223,6 +5266,134 @@
   },
   {
    "completion": "immediate",
+   "description": "Keep a calibration's progress across conversations: start a session for a filament (no session: give filament, printer, nozzle), then record each test printed as a step: the test, its params, your observation of the print, the value you judged best (`result`) and photos of it, copied in by absolute path and scaled down (JPEG or PNG). Close the session with status done, `final_result` (the settings found) and `saved_preset`. Reply: session, the step as kept, and the session's step count. `calibration_history` reads it back, photos included.",
+   "destructive": false,
+   "group": "Plates",
+   "guard": "mutate",
+   "has_own_action": false,
+   "idempotent": false,
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "filament": {
+      "description": "New session: the filament preset calibrated.",
+      "type": "string"
+     },
+     "final_result": {
+      "description": "Closing: every setting the calibration found, `{key: value}`.",
+      "type": "object"
+     },
+     "notes": {
+      "description": "New session: anything worth knowing later, such as the spool or the room.",
+      "type": "string"
+     },
+     "nozzle": {
+      "description": "New session: the nozzle diameter, mm.",
+      "type": "number"
+     },
+     "observation": {
+      "description": "What the print shows: per block, tower section or line, as precisely as the photo allows.",
+      "type": "string"
+     },
+     "params": {
+      "description": "The test's parameters, as calibration_generate_test replied them.",
+      "type": "object"
+     },
+     "photos": {
+      "description": "Absolute paths of photos of the print.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "printer": {
+      "description": "New session: the printer preset.",
+      "type": "string"
+     },
+     "result": {
+      "description": "The value judged best, `{key: value}` with the setting key it belongs to (the test's `result_keys`).",
+      "type": "object"
+     },
+     "saved_preset": {
+      "description": "Closing: the filament preset the results were saved as.",
+      "type": "string"
+     },
+     "session": {
+      "description": "The session to add to, as calibration_history lists it; none starts one.",
+      "type": "string"
+     },
+     "status": {
+      "description": "The session's status.",
+      "enum": [
+       "open",
+       "done",
+       "abandoned"
+      ],
+      "type": "string"
+     },
+     "test": {
+      "description": "The test printed, as calibration_generate_test names it.",
+      "enum": [
+       "temperature",
+       "flow_ratio",
+       "pressure_advance",
+       "retraction",
+       "max_volumetric",
+       "vfa",
+       "cornering",
+       "input_shaping_freq",
+       "input_shaping_damp",
+       "other"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "key": "calibration_record",
+   "listed": true,
+   "open_world": false,
+   "operations": [],
+   "read_only": false,
+   "title": "Record a calibration step"
+  },
+  {
+   "completion": "immediate",
+   "description": "Read the calibration sessions calibration_record kept: without session, the newest sessions (filament, printer, status, step count); with session, its steps with each test, observation and result, and with `photos: true` the photos of its prints as images (the newest eight), to compare a new print with the earlier ones.",
+   "destructive": false,
+   "group": "Plates",
+   "guard": "inspect",
+   "has_own_action": false,
+   "idempotent": true,
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "description": "Sessions listed. Default 20.",
+      "maximum": 200,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "photos": {
+      "description": "Include the session's photos as images. Default false.",
+      "type": "boolean"
+     },
+     "session": {
+      "description": "The session to read.",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "key": "calibration_history",
+   "listed": true,
+   "open_world": false,
+   "operations": [],
+   "read_only": true,
+   "title": "Read calibration history"
+  },
+  {
+   "completion": "immediate",
    "description": "Printer, process or filament presets, each with its name, alias (the name its selector shows, when another), system, user, project (kept inside the project), inherits, selected (and modified), `compatible: false` or `installed: false` when so, and vendor; a filament its `filament_type` and the slots using it (`filament_slots`), a printer its `printer_model` and nozzle. Only compatible, installed presets unless asked: a fresh install leaves most system filaments and printers out of the selectors, and `preset_select` takes such a preset too. printer lists the filaments or processes that fit another printer preset, in place of the selected one.",
    "destructive": false,
    "group": "Presets and settings",
@@ -5652,7 +5823,7 @@
   },
   {
    "completion": "immediate",
-   "description": "Change settings as typing them into their settings tab would: a type's preset (target global, the default), or the overrides of an object, a part or a height range. Values are strings in OrcaSlicer's format (\"15%\", \"0.2\", \"1,2\") or JSON numbers, booleans and arrays (a point as `[x, y]`). All are parsed strictly first and applied together, so nothing changes if one is invalid; a key of another type is refused with that type named. Reply: `applied`, and `changed`, every setting the call changed, including those the app adjusted in turn. An object's or part's change is one undo step; a preset's is not in the undo history. Spiral vase and a few others confirm their adjustments in a dialog (`blocked_by_dialog`).\n- Target global: a null value takes a key back to its saved value, or with `reset_to` parent to the parent's; `reset_all` first discards every unsaved change, as the tab's undo button does (reply: `reverted`). A per-variant value (`settings_get` `meta.variants`) takes one value for the entries in use (`meta.active`), `{index, value}` for one entry, or an array of all.\n- Type printer: `extruders_count` goes alone, as the Printer settings' Extruders field sets it; `nozzle_volume_type` sets each extruder's nozzle flow type as its sidebar card does. A `nozzle_diameter` of another variant of the printer model selects that variant's preset, as the sidebar's nozzle diameter does, with only `nozzle_volume_type` beside it (other keys go in a second call); a flow type the new preset's nozzle card does not offer is refused with those it does. The switch asks about the printer's unsaved changes (`blocked_by_dialog`) unless `reset_all` discards them first, which stays if the switch is not made.\n- Target object, part or `height_range`: overrides of the keys its row offers in Prepare (`settings_list` type object or region), and `extruder`; a key it does not take is refused with where it is set. null removes one; a height range keeps its `layer_height`, checked against the printer's layer heights for the range's filament. `extruder` is the target's filament (1-based; 0 or null for Default, the object's), set as the Change Filament menu does. The reply names the target.\n`plate_set_settings` changes a plate's settings and `project_set_settings` the project's own. `preferences_set` changes the app's preferences; those it refuses (`preferences_get` marks them) change in the Preferences dialog: `window_open {\"window\": \"preferences\", \"tab\": \"<tab>\", \"key\": \"<key>\"}`, then `widget_set_value {\"target\": {\"name\": \"<key>\", \"within\": \"Preferences\"}, \"value\": ...}`.",
+   "description": "Change settings as typing them into their settings tab would: a type's preset (target global, the default), or the overrides of an object, a part or a height range. Values are strings in OrcaSlicer's format (\"15%\", \"0.2\", \"1,2\") or JSON numbers, booleans and arrays (a point as `[x, y]`). All are parsed strictly first and applied together, so nothing changes if one is invalid; a key of another type is refused with that type named. Reply: `applied`, and `changed`, every setting the call changed, including those the app adjusted in turn. An object's or part's change is one undo step; a preset's is not in the undo history. Spiral vase and a few others confirm their adjustments in a dialog (`blocked_by_dialog`).\n- Target global: a null value takes a key back to its saved value, or with `reset_to` parent to the parent's; `reset_all` first discards every unsaved change, as the tab's undo button does (reply: `reverted`). A per-variant value (`settings_get` `meta.variants`) takes one value for the entries in use (`meta.active`), `{index, value}` for one entry, or an array of all.\n- Type printer: `extruders_count` goes alone, as the Printer settings' Extruders field sets it; `nozzle_volume_type` sets each extruder's nozzle flow type as its sidebar card does. A `nozzle_diameter` of another variant of the printer model selects that variant's preset, as the sidebar's nozzle diameter does, with only `nozzle_volume_type` beside it (other keys go in a second call); a flow type the new preset's nozzle card does not offer is refused with those it does. The switch asks about the printer's unsaved changes (`blocked_by_dialog`) unless `reset_all` discards them first, which stays if the switch is not made.\n- Target object, part or `height_range`: overrides of the keys its row offers in Prepare (`settings_list` type object or region), and `extruder`; a key it does not take is refused with where it is set. null removes one; a height range keeps its `layer_height`, checked against the printer's layer heights for the range's filament. `extruder` is the target's filament (1-based; 0 or null for Default, the object's), set as the Change Filament menu does. The reply names the target.\nAn agent's change is kept in the settings history with its `reason` (`settings_history`), and `settings_revert` takes it back; the reply's `history_id` names its entry.\n`plate_set_settings` changes a plate's settings and `project_set_settings` the project's own. `preferences_set` changes the app's preferences; those it refuses (`preferences_get` marks them) change in the Preferences dialog: `window_open {\"window\": \"preferences\", \"tab\": \"<tab>\", \"key\": \"<key>\"}`, then `widget_set_value {\"target\": {\"name\": \"<key>\", \"within\": \"Preferences\"}, \"value\": ...}`.",
    "destructive": false,
    "group": "Presets and settings",
    "guard": "mutate",
@@ -5695,6 +5866,10 @@
       "description": "The part's id in `object_list`.",
       "minimum": 0,
       "type": "integer"
+     },
+     "reason": {
+      "description": "Why the change is made, in a sentence the person understands, such as \"Less stringing: the photo shows fine hairs between the towers\". Kept in the settings history.",
+      "type": "string"
      },
      "reset_all": {
       "description": "Target global: discard the unsaved changes before applying values.",
@@ -5992,6 +6167,70 @@
    "operations": [],
    "read_only": false,
    "title": "Toggle Developer Mode"
+  },
+  {
+   "completion": "immediate",
+   "description": "Read the setting changes agents made with settings_set, newest first: each entry's id, time, type, preset (or object), reason, changes `{key: {before, after}}` and `reverted_by` when taken back. Kept across runs, the last 1000. `settings_revert {entry}` takes one back.",
+   "destructive": false,
+   "group": "Presets and settings",
+   "guard": "inspect",
+   "has_own_action": false,
+   "idempotent": true,
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "description": "Default 20.",
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "preset": {
+      "description": "Only this preset's changes.",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "key": "settings_history",
+   "listed": true,
+   "open_world": false,
+   "operations": [],
+   "read_only": true,
+   "title": "Read settings history"
+  },
+  {
+   "completion": "immediate",
+   "description": "Take back one change of the settings history: set every setting it changed back to its value before, with settings_set, on the same preset or object. A preset's change needs that preset selected; the values change as unsaved edits, which `preset_save` keeps. The revert is an entry of its own, so it can be taken back too. Reply: reverted (the entry) and settings_set's reply.",
+   "destructive": false,
+   "group": "Presets and settings",
+   "guard": "mutate",
+   "has_own_action": false,
+   "idempotent": false,
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "entry": {
+      "description": "The entry's id, from settings_history.",
+      "minimum": 1,
+      "type": "integer"
+     },
+     "reason": {
+      "description": "Why it is taken back, kept with the revert.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "entry"
+    ],
+    "type": "object"
+   },
+   "key": "settings_revert",
+   "listed": true,
+   "open_world": false,
+   "operations": [],
+   "read_only": false,
+   "title": "Revert a settings change"
   },
   {
    "completion": "immediate",

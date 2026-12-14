@@ -794,8 +794,11 @@ TEST_CASE("prompts/list offers the print setup prompt, and prompts/get words it 
     CHECK(init["capabilities"].contains("prompts"));
 
     const json list = body(f.post({{"jsonrpc", "2.0"}, {"id", 2}, {"method", "prompts/list"}}, "2025-06-18"))["result"];
-    REQUIRE(list["prompts"].size() == 1);
+    REQUIRE(list["prompts"].size() == 4);
     CHECK(list["prompts"][0]["name"] == "print_setup");
+    CHECK(list["prompts"][1]["name"] == "diagnose_print");
+    CHECK(list["prompts"][2]["name"] == "analyze_model");
+    CHECK(list["prompts"][3]["name"] == "calibrate_filament");
 
     const json got = body(f.post({{"jsonrpc", "2.0"},
                                   {"id", 3},
@@ -821,4 +824,22 @@ TEST_CASE("2026-07-28 prompts/get carries resultType complete", "[Mcp]")
                                    "print_setup"))["result"];
     CHECK(got["resultType"] == "complete");
     CHECK(got["messages"].size() == 1);
+}
+
+TEST_CASE("the prompts that change settings ask for a reason, and name the tools they rely on", "[Mcp]")
+{
+    Fixture    f;
+    const auto text = [&f](const char* name, json arguments) {
+        const json got = body(f.post({{"jsonrpc", "2.0"}, {"id", 1}, {"method", "prompts/get"}, {"params", {{"name", name}, {"arguments", arguments}}}},
+                                     "2025-06-18"))["result"];
+        return got["messages"][0]["content"]["text"].get<std::string>();
+    };
+    const std::string diagnose = text("diagnose_print", {{"material", "PETG"}});
+    CHECK_THAT(diagnose, ContainsSubstring("settings_history"));
+    CHECK_THAT(diagnose, ContainsSubstring("`reason`"));
+    CHECK_THAT(diagnose, ContainsSubstring("The material: PETG"));
+    CHECK_THAT(text("analyze_model", json::object()), ContainsSubstring("object_analyze"));
+    const std::string calibrate = text("calibrate_filament", json::object());
+    CHECK_THAT(calibrate, ContainsSubstring("calibration_record"));
+    CHECK_THAT(calibrate, ContainsSubstring("calibration_generate_test"));
 }

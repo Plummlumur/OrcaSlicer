@@ -1233,6 +1233,7 @@ void NativeCommands::register_all_commands(CommandCatalog& catalog, [[maybe_unus
     Mcp::register_view_tools(places);
     Mcp::register_recording_tools(places);
     Mcp::register_gui_tools(places);
+    Mcp::register_assistant_tools(places);
 
     std::vector<NativeCommand> placed(places.commands().begin(), places.commands().end());
     for (NativeCommand& command : placed) {

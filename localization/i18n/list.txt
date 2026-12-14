@@ -156,6 +156,7 @@ src/slic3r/GUI/HMSPanel.cpp
 src/slic3r/GUI/MainFrame.cpp
 src/slic3r/GUI/Mcp/McpPersonContext.cpp
 src/slic3r/GUI/Mcp/Tools/AppTools.cpp
+src/slic3r/GUI/Mcp/Tools/AssistantTools.cpp
 src/slic3r/GUI/Mcp/Tools/CatalogTools.cpp
 src/slic3r/GUI/Mcp/Tools/DesignBodyTools.cpp
 src/slic3r/GUI/Mcp/Tools/DesignConstructTools.cpp

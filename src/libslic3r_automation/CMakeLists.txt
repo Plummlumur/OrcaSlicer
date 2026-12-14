@@ -4,7 +4,7 @@ project(libslic3r_automation)
 # The automation core: the command catalog's type, the dispatch core, the hand-off to the UI thread, the job
 # registry, the followed threads, the journal, the paths, argument checking, the protocol and HTTP transport,
 # what the server says of itself, the replay model, Action Replay's summary of a replay, the setup a client
-# copies, the stdio bridge and the token.
+# copies, the stdio bridge, the token and the assistant's stores.
 # It uses no wxWidgets and nothing of libslic3r_gui, which builds the automation runtime, the MCP
 # endpoint and the tool families on top of it.
 #
@@ -19,6 +19,8 @@ set(SLIC3R_AUTOMATION_SOURCES
     CommandCatalog.cpp
     CommandCatalog.hpp
     CommandTypes.hpp
+    Mcp/AssistantStore.cpp
+    Mcp/AssistantStore.hpp
     Mcp/FollowedThreads.cpp
     Mcp/FollowedThreads.hpp
     Mcp/JobRegistry.cpp

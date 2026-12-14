@@ -167,6 +167,7 @@ remembered plate type and the plates on the global type. It takes only the types
 | `object_set_brim_ears` | Set an object's brim ears at bed positions, or clear them, or open the Brim Ears gizmo on it | `object`, `instance`; acting: `points`, `clear` |
 | `object_set_height_ranges` | Replace an object's height range modifiers | `object`, `ranges` |
 | `object_set_variable_layer_height` | Run the Variable layer height panel's Adaptive, Smooth or Reset on an object | `action`: adaptive, smooth, reset; `object`; `quality`; `radius`, `keep_min` |
+| `object_analyze` | Analyse objects' printability from their meshes before slicing: bed contact, overhangs and bridges with their heights, features thinner than one or two line widths, and the six axis-aligned orientations compared | targets (default every object); `overhang_angle`, `line_width` |
 
 `object_arrange` refuses a locked or an empty plate given by index. An arrange of every plate skips the locked plates
 and those that print in another sequence than the project, and a plate in another sequence arranged alone gets
@@ -201,6 +202,8 @@ its refusal names what is missing.
 | `plate_slice` | Slice the current plate, all plates or one, as the Slice button does, and wait for the result | `plates`: "current", "all" or an index; `preview` |
 | `plate_set_custom_gcode` | Add or remove pauses, custom G-code, templates and filament changes at layers, as the layer slider's menu does | `plate`; `add`, `remove`, `clear` |
 | `plate_slice_stats` | What the Preview shows for a sliced plate: the summary, and times and weights per feature, per layer and per object | `plate`; `include`: features, layers, layer_features, objects, view |
+| `calibration_record` | Keep a calibration session across conversations: start one for a filament, add each test printed with the agent's observation, the value judged best and photos, close it with the results and the saved preset | `session`; `filament`, `printer`, `nozzle`; `test`, `params`, `observation`, `result`, `photos`; `status`, `final_result`, `saved_preset` |
+| `calibration_history` | The calibration sessions kept, or one session's steps, with its photos as images on request | `session`, `photos`, `limit` |
 
 `calibration_generate_test` with `preset_changes: "keep"` refuses while the filament tab edits another slot's modified
 preset. Staying in the test project, `settings_set {reset_all: true, values}` with the preset's `type` drops the
@@ -227,6 +230,8 @@ a code above the top layer.
 | `preset_migrate_filaments` | Migrate legacy user filament presets |  |
 | `settings_set_mode` | Switch the settings view to Simple, Advanced or Expert | `mode`: simple, advanced, expert |
 | `settings_toggle_developer_mode` | Turn Developer mode on or off; a menu item, not listed |  |
+| `settings_history` | The setting changes agents made with `settings_set`, newest first, each with its reason and every value before and after | `preset`, `limit` |
+| `settings_revert` | Take one change of the settings history back, as an entry of its own | `entry`, `reason` |
 
 An agent finds a setting by what it does: `settings_list_pages {type}` gives a tab's pages and groups, and
 `settings_list {type, where}` a group's settings with their values and meta, whose `description` is the setting's
